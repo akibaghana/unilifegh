@@ -11,7 +11,7 @@ body{margin:0;font-family:Arial;background:#000;color:#fff;text-align:center}
 .card span{display:block;padding:8px;font-weight:bold;font-size:14px}.gold{color:#FFD700}
 @keyframes move{to{transform:translateX(-50%)}}
 .box{max-width:360px;margin:24px auto;background:#151515;padding:22px;border-radius:20px;text-align:left}
-input,select{width:100%;padding:14px;margin:8px 0 14px;border-radius:12px;border:1px solid #333;background:#222;color:#fff;box-sizing:border-box;font-size:16px}
+input,select,textarea{width:100%;padding:14px;margin:8px 0 14px;border-radius:12px;border:1px solid #333;background:#222;color:#fff;box-sizing:border-box;font-size:16px;font-family:Arial}
 button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;font-weight:bold;font-size:16px;cursor:pointer}
 .small{text-align:center;color:#aaa}.small a{color:#FFD700;cursor:pointer}
 #msg{color:#ff6b6b;text-align:center;min-height:20px}
@@ -21,10 +21,14 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;fo
 #detail{display:none;max-width:800px;margin:20px auto;padding:0 16px 40px;text-align:left}
 #detailImg{width:100%;height:300px;object-fit:cover;border-radius:20px}
 .back{width:auto;padding:10px 18px;margin-bottom:14px}
-#chat{background:#151515;border-radius:18px;padding:16px;margin:16px 0;min-height:200px;max-height:420px;overflow-y:auto}
-.bubble{background:#222;border-radius:14px;padding:10px 12px;margin:8px 0}
-.bubble b{color:#FFD700}.bubble small{color:#888;float:right}
+#chat{background:#151515;border-radius:18px;padding:16px;margin:16px 0;min-height:160px;max-height:360px;overflow-y:auto}
+.bubble,.post{background:#222;border-radius:14px;padding:12px;margin:10px 0}
+.post{background:#151515;border:1px solid #2a2a2a}
+.bubble b,.post b{color:#FFD700}.bubble small,.post small{color:#888;float:right}
+.post p{font-size:17px;line-height:1.4}
+.likeBtn{width:auto;background:#2a2a2a;color:#fff;padding:8px 16px;border-radius:20px}
 .sendRow{display:flex;gap:8px}.sendRow input{margin:0}.sendRow button{width:90px}
+.tabs{display:flex;gap:8px;margin:16px 0}.tabs button{background:#222;color:#fff}.tabs button.on{background:#FFD700;color:#000}
 </style>
 </head>
 <body>
@@ -47,9 +51,20 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;fo
 <div id="home"><h2>Choose your university</h2><div class="grid" id="grid"></div></div>
 <div id="detail">
 <button class="back" onclick="closeUni()">← Back</button>
-<img id="detailImg"><h2 id="detailName"></h2><h3>💬 Campus chat</h3>
+<img id="detailImg"><h2 id="detailName"></h2>
+<div class="tabs">
+<button id="tabFeed" class="on" onclick="showTab('feed')">📰 Feed</button>
+<button id="tabChat" onclick="showTab('chat')">💬 Chat</button>
+</div>
+<div id="feedBox">
+<textarea id="postInput" rows="3" placeholder="What's happening on campus?"></textarea>
+<button onclick="sendPost()">Post</button>
+<div id="feed" style="margin-top:16px">Loading...</div>
+</div>
+<div id="chatBox" style="display:none">
 <div id="chat">Loading...</div>
 <div class="sendRow"><input id="chatInput" placeholder="Message your campus..." onkeydown="if(event.key=='Enter')sendMsg()"><button onclick="sendMsg()">Send</button></div>
+</div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -62,35 +77,22 @@ unis.forEach(u=>$("uniEl").innerHTML+=`<option>${u[0]}</option>`);
 unis.forEach((u,i)=>$("grid").innerHTML+=`<div class="gcard" onclick="openUni(${i})"><img src="${u[1]}"><div>${i==0?"⭐ ":""}${u[0]}<br><small>📍 ${u[2]}</small></div></div>`);
 let currentUni="",timer;
 function me(){try{return JSON.parse(localStorage.getItem("me"))}catch(e){return null}}
-function openUni(i){currentUni=unis[i][0];$("home").style.display="none";$("detail").style.display="block";$("detailImg").src=unis[i][1];$("detailName").textContent=unis[i][0]+" - "+unis[i][2];window.scrollTo(0,0);loadMsgs();clearInterval(timer);timer=setInterval(loadMsgs,4000);}
-function closeUni(){$("detail").style.display="none";$("home").style.display="block";clearInterval(timer);}
 function esc(s){let d=document.createElement("div");d.textContent=s||"";return d.innerHTML;}
-async function loadMsgs(){let r=await fetch(SB+"/rest/v1/campus_messages?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.asc&limit=100",{headers:H});let data=await r.json();if(!Array.isArray(data)){$("chat").innerHTML="Chat error";return;}$("chat").innerHTML=data.length?data.map(m=>`<div class="bubble"><b>${esc(m.name)}</b><small>${new Date(m.created_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</small><br>${esc(m.text)}</div>`).join(""):"No messages yet. Be first 🔥";$("chat").scrollTop=$("chat").scrollHeight;}
-async function sendMsg(){let text=$("chatInput").value.trim();if(!text)return;let u=me();if(!u){alert("Register / login first, top of page");closeUni();window.scrollTo(0,0);return;}$("chatInput").value="";await fetch(SB+"/rest/v1/campus_messages",{method:"POST",headers:H,body:JSON.stringify({uni:currentUni,name:u.name,text:text})});loadMsgs();}
+function ago(t){let s=(Date.now()-new Date(t))/1000;if(s<60)return"now";if(s<3600)return Math.floor(s/60)+"m";if(s<86400)return Math.floor(s/3600)+"h";return Math.floor(s/86400)+"d";}
+function openUni(i){currentUni=unis[i][0];$("home").style.display="none";$("detail").style.display="block";$("detailImg").src=unis[i][1];$("detailName").textContent=unis[i][0]+" - "+unis[i][2];window.scrollTo(0,0);showTab('feed');loadPosts();loadMsgs();clearInterval(timer);timer=setInterval(()=>{loadPosts();loadMsgs();},6000);}
+function closeUni(){$("detail").style.display="none";$("home").style.display="block";clearInterval(timer);}
+function showTab(t){$("feedBox").style.display=t=='feed'?"":"none";$("chatBox").style.display=t=='chat'?"":"none";$("tabFeed").className=t=='feed'?"on":"";$("tabChat").className=t=='chat'?"on":"";}
+async function loadPosts(){let r=await fetch(SB+"/rest/v1/campus_posts?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.desc&limit=50",{headers:H});let d=await r.json();if(!Array.isArray(d)){$("feed").innerHTML="Feed error";return;}$("feed").innerHTML=d.length?d.map(p=>`<div class="post"><b>${esc(p.name)}</b><small>${ago(p.created_at)}</small><p>${esc(p.text)}</p><button class="likeBtn" onclick="likePost('${p.id}',${p.likes||0})">❤️ ${p.likes||0}</button></div>`).join(""):"No posts yet. Be first 🔥";}
+async function sendPost(){let text=$("postInput").value.trim();if(!text)return;let u=me();if(!u){alert("Register / login first");closeUni();window.scrollTo(0,0);return;}$("postInput").value="";await fetch(SB+"/rest/v1/campus_posts",{method:"POST",headers:H,body:JSON.stringify({uni:currentUni,name:u.name,text:text})});loadPosts();}
+async function likePost(id,n){await fetch(SB+"/rest/v1/campus_posts?id=eq."+id,{method:"PATCH",headers:H,body:JSON.stringify({likes:n+1})});loadPosts();}
+async function loadMsgs(){let r=await fetch(SB+"/rest/v1/campus_messages?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.asc&limit=100",{headers:H});let d=await r.json();if(!Array.isArray(d))return;$("chat").innerHTML=d.length?d.map(m=>`<div class="bubble"><b>${esc(m.name)}</b><small>${ago(m.created_at)}</small><br>${esc(m.text)}</div>`).join(""):"No messages yet.";$("chat").scrollTop=$("chat").scrollHeight;}
+async function sendMsg(){let text=$("chatInput").value.trim();if(!text)return;let u=me();if(!u){alert("Register / login first");closeUni();window.scrollTo(0,0);return;}$("chatInput").value="";await fetch(SB+"/rest/v1/campus_messages",{method:"POST",headers:H,body:JSON.stringify({uni:currentUni,name:u.name,text:text})});loadMsgs();}
 let mode="register";
 function toggleMode(){mode=mode=="register"?"login":"register";$("titleEl").textContent=mode=="register"?"Create account":"Welcome back";$("btnEl").textContent=mode=="register"?"Register":"Login";$("nameWrap").style.display=mode=="register"?"":"none";$("uniWrap").style.display=mode=="register"?"":"none";$("switchText").innerHTML=mode=="register"?'Already have account? <a onclick="toggleMode()">Login</a>':'New here? <a onclick="toggleMode()">Register</a>';}
 function cleanPhone(p){p=p.replace(/[\s-]/g,"");if(p.startsWith("+233"))p="0"+p.slice(4);if(p.startsWith("233"))p="0"+p.slice(3);return p;}
-async function submitAuth(){
-let p=cleanPhone($("phoneEl").value);
-if(!/^0\d{9}$/.test(p)){$("msg").textContent="Enter correct Ghana number, 10 digits";return;}
-$("msg").textContent="Please wait...";
-let r=await fetch(SB+"/rest/v1/campus_users?phone=eq."+p,{headers:H});
-let found=await r.json();
-if(mode=="register"){
-if($("nameEl").value.trim().length<2){$("msg").textContent="Enter your name";return;}
-if(found.length){$("msg").textContent="Number already registered, login";return;}
-let u={phone:p,name:$("nameEl").value.trim(),uni:$("uniEl").value,email:""};
-let r2=await fetch(SB+"/rest/v1/campus_users",{method:"POST",headers:H,body:JSON.stringify(u)});
-if(!r2.ok){$("msg").textContent="Register failed, try again";return;}
-localStorage.setItem("me",JSON.stringify(u));
-}else{
-if(!found.length){$("msg").textContent="Number not registered, register first";return;}
-localStorage.setItem("me",JSON.stringify(found[0]));
-}
-showProfile();
-}
+async function submitAuth(){let p=cleanPhone($("phoneEl").value);if(!/^0\d{9}$/.test(p)){$("msg").textContent="Enter correct Ghana number";return;}$("msg").textContent="Please wait...";let found=await(await fetch(SB+"/rest/v1/campus_users?phone=eq."+p,{headers:H})).json();if(mode=="register"){if($("nameEl").value.trim().length<2){$("msg").textContent="Enter your name";return;}if(found.length){$("msg").textContent="Already registered, login";return;}let u={phone:p,name:$("nameEl").value.trim(),uni:$("uniEl").value,email:""};let r=await fetch(SB+"/rest/v1/campus_users",{method:"POST",headers:H,body:JSON.stringify(u)});if(!r.ok){$("msg").textContent="Failed, try again";return;}localStorage.setItem("me",JSON.stringify(u));}else{if(!found.length){$("msg").textContent="Not registered yet";return;}localStorage.setItem("me",JSON.stringify(found[0]));}showProfile();}
 function showProfile(){let u=me();if(!u)return;$("authBox").style.display="none";$("profileBox").style.display="block";$("welcomeEl").textContent="Welcome, "+u.name+" 👋";$("infoEl").innerHTML=esc(u.uni)+"<br>"+esc(u.phone)+(u.email?"<br>"+esc(u.email):"");$("emailEl").value=u.email||"";}
-async function saveEmail(){let u=me();let e=$("emailEl").value.trim();if(e&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){alert("Email not correct");return;}await fetch(SB+"/rest/v1/campus_users?phone=eq."+u.phone,{method:"PATCH",headers:H,body:JSON.stringify({email:e})});u.email=e;localStorage.setItem("me",JSON.stringify(u));showProfile();alert("Saved ✅");}
+async function saveEmail(){let u=me(),e=$("emailEl").value.trim();if(e&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){alert("Email not correct");return;}await fetch(SB+"/rest/v1/campus_users?phone=eq."+u.phone,{method:"PATCH",headers:H,body:JSON.stringify({email:e})});u.email=e;localStorage.setItem("me",JSON.stringify(u));showProfile();alert("Saved ✅");}
 function logout(){localStorage.removeItem("me");location.reload();}
 showProfile();
 </script>
