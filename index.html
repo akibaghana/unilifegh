@@ -15,67 +15,56 @@ body{margin:0;font-family:Arial;background:#000;color:#fff;text-align:center}
 .box{max-width:360px;margin:24px auto;background:#151515;padding:22px;border-radius:20px;text-align:left}
 input,select{width:100%;padding:14px;margin:8px 0 14px;border-radius:12px;border:1px solid #333;background:#222;color:#fff;box-sizing:border-box;font-size:16px}
 button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;font-weight:bold;font-size:16px;cursor:pointer}
-.small{text-align:center;color:#aaa;font-size:14px}
-.small a{color:#FFD700;cursor:pointer}
+.small{text-align:center;color:#aaa}.small a{color:#FFD700;cursor:pointer}
 #msg{color:#ff6b6b;text-align:center;min-height:20px}
 </style>
 </head>
 <body>
 <div class="uni-banner"><div class="uni-track" id="track"></div></div>
 <h1>🎓 UniLifeGH</h1>
-
 <div class="box" id="authBox">
-<h2 id="title">Create account</h2>
-<label>Full name</label>
-<input id="name" placeholder="e.g. Akiba Ghana">
+<h2 id="titleEl">Create account</h2>
+<div id="nameWrap"><label>Full name</label><input id="nameEl" placeholder="e.g. Akiba Ghana"></div>
 <label>Ghana phone number</label>
-<input id="phone" placeholder="024 000 0000" inputmode="tel">
-<label>Your university</label>
-<select id="uni"></select>
+<input id="phoneEl" placeholder="024 000 0000" inputmode="tel">
+<div id="uniWrap"><label>Your university</label><select id="uniEl"></select></div>
 <p id="msg"></p>
-<button onclick="submitAuth()" id="btn">Register</button>
+<button onclick="submitAuth()" id="btnEl">Register</button>
 <p class="small" id="switchText">Already have account? <a onclick="toggleMode()">Login</a></p>
 </div>
-
 <div class="box" id="profileBox" style="display:none">
-<h2 id="welcome"></h2>
-<p id="info"></p>
+<h2 id="welcomeEl"></h2><p id="infoEl"></p>
 <label>Email (optional)</label>
-<input id="email" placeholder="you@example.com">
-<button onclick="saveEmail()">Save email</button>
-<p></p>
+<input id="emailEl" placeholder="you@example.com">
+<button onclick="saveEmail()">Save email</button><p></p>
 <button onclick="logout()" style="background:#333;color:#fff">Logout</button>
 </div>
-
 <script>
+const $=id=>document.getElementById(id);
 const unis=[
 ["⭐ KNUTSFORD - East Legon","knutsford.jpg"],["UG Legon","ug.JPG"],["KNUST","knust.JPEG"],["UCC","ucc.JPEG"],["Ashesi","ashesi.JPG"],["Central University","centraluniversity.JPG"],["Wisconsin","wisconsin.JPG"],["UEW","uew.JPG"],["UMaT","umat.JPG"],["ATU","atu.JPG"],["UHAS","uhas.jpg"],["UDS","uds.JPG"],["GIJ","gij.JPG"],["UPSA","upsa.JPG"],["GIMPA","gimpa.JPG"],["Methodist","mothodist.JPG"],["TTU","ttu.JPG"],["37 Military","37.jpg"],["UENR","uenr.jpeg"],["UESD","uesd.jpeg"]
 ];
-const track=document.getElementById("track"),uni=document.getElementById("uni");
-[...unis,...unis].forEach(u=>track.innerHTML+=`<div class="card"><img src="${u[1]}"><span class="${u[0].includes("KNUTSFORD")?"gold":""}">${u[0]}</span></div>`);
-unis.forEach(u=>uni.innerHTML+=`<option>${u[0].replace("⭐ ","")}</option>`);
-
+[...unis,...unis].forEach(u=>$("track").innerHTML+=`<div class="card"><img src="${u[1]}"><span class="${u[0].includes("KNUTSFORD")?"gold":""}">${u[0]}</span></div>`);
+unis.forEach(u=>$("uniEl").innerHTML+=`<option>${u[0].replace("⭐ ","")}</option>`);
 let mode="register";
 function toggleMode(){
 mode=mode=="register"?"login":"register";
-title.textContent=mode=="register"?"Create account":"Welcome back";
-btn.textContent=mode=="register"?"Register":"Login";
-name.parentElement.style.display=mode=="register"?"":"none";
-name.style.display=mode=="register"?"":"none";
-uni.parentElement.style.display=mode=="register"?"":"none";
-uni.style.display=mode=="register"?"":"none";
-switchText.innerHTML=mode=="register"?'Already have account? <a onclick="toggleMode()">Login</a>':'New here? <a onclick="toggleMode()">Register</a>';
+$("titleEl").textContent=mode=="register"?"Create account":"Welcome back";
+$("btnEl").textContent=mode=="register"?"Register":"Login";
+$("nameWrap").style.display=mode=="register"?"":"none";
+$("uniWrap").style.display=mode=="register"?"":"none";
+$("switchText").innerHTML=mode=="register"?'Already have account? <a onclick="toggleMode()">Login</a>':'New here? <a onclick="toggleMode()">Register</a>';
 }
 function cleanPhone(p){p=p.replace(/[\s-]/g,"");if(p.startsWith("+233"))p="0"+p.slice(4);if(p.startsWith("233"))p="0"+p.slice(3);return p;}
 function submitAuth(){
-let p=cleanPhone(phone.value);
-if(!/^0\d{9}$/.test(p)){msg.textContent="Enter correct Ghana number, 10 digits";return;}
+let p=cleanPhone($("phoneEl").value);
+if(!/^0\d{9}$/.test(p)){$("msg").textContent="Enter correct Ghana number, 10 digits";return;}
 let users=JSON.parse(localStorage.getItem("users")||"{}");
 if(mode=="register"){
-if(name.value.trim().length<2){msg.textContent="Enter your name";return;}
-if(users[p]){msg.textContent="Number already registered, login";return;}
-users[p]={name:name.value.trim(),phone:p,uni:uni.value,email:""};
-}else if(!users[p]){msg.textContent="Number not registered, register first";return;}
+if($("nameEl").value.trim().length<2){$("msg").textContent="Enter your name";return;}
+if(users[p]){$("msg").textContent="Number already registered, login";return;}
+users[p]={name:$("nameEl").value.trim(),phone:p,uni:$("uniEl").value,email:""};
+}else if(!users[p]){$("msg").textContent="Number not registered, register first";return;}
 localStorage.setItem("users",JSON.stringify(users));
 localStorage.setItem("currentUser",p);
 showProfile();
@@ -84,16 +73,17 @@ function showProfile(){
 let users=JSON.parse(localStorage.getItem("users")||"{}");
 let u=users[localStorage.getItem("currentUser")];
 if(!u)return;
-authBox.style.display="none";profileBox.style.display="block";
-welcome.textContent="Welcome, "+u.name+" 👋";
-info.innerHTML=u.uni+"<br>"+u.phone+(u.email?"<br>"+u.email:"");
-email.value=u.email||"";
+$("authBox").style.display="none";$("profileBox").style.display="block";
+$("welcomeEl").textContent="Welcome, "+u.name+" 👋";
+$("infoEl").innerHTML=u.uni+"<br>"+u.phone+(u.email?"<br>"+u.email:"");
+$("emailEl").value=u.email||"";
 }
 function saveEmail(){
 let users=JSON.parse(localStorage.getItem("users"));
 let p=localStorage.getItem("currentUser");
-if(email.value&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value)){alert("Email not correct");return;}
-users[p].email=email.value.trim();
+let e=$("emailEl").value.trim();
+if(e&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){alert("Email not correct");return;}
+users[p].email=e;
 localStorage.setItem("users",JSON.stringify(users));showProfile();alert("Saved ✅");
 }
 function logout(){localStorage.removeItem("currentUser");location.reload();}
