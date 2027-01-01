@@ -47,13 +47,9 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;fo
 <div id="home"><h2>Choose your university</h2><div class="grid" id="grid"></div></div>
 <div id="detail">
 <button class="back" onclick="closeUni()">← Back</button>
-<img id="detailImg"><h2 id="detailName"></h2>
-<h3>💬 Campus chat</h3>
+<img id="detailImg"><h2 id="detailName"></h2><h3>💬 Campus chat</h3>
 <div id="chat">Loading...</div>
-<div class="sendRow">
-<input id="chatInput" placeholder="Message your campus..." onkeydown="if(event.key=='Enter')sendMsg()">
-<button onclick="sendMsg()">Send</button>
-</div>
+<div class="sendRow"><input id="chatInput" placeholder="Message your campus..." onkeydown="if(event.key=='Enter')sendMsg()"><button onclick="sendMsg()">Send</button></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -65,32 +61,37 @@ const unis=[["KNUTSFORD - East Legon","knutsford.jpg","Accra"],["UG Legon","ug.J
 unis.forEach(u=>$("uniEl").innerHTML+=`<option>${u[0]}</option>`);
 unis.forEach((u,i)=>$("grid").innerHTML+=`<div class="gcard" onclick="openUni(${i})"><img src="${u[1]}"><div>${i==0?"⭐ ":""}${u[0]}<br><small>📍 ${u[2]}</small></div></div>`);
 let currentUni="",timer;
+function me(){try{return JSON.parse(localStorage.getItem("me"))}catch(e){return null}}
 function openUni(i){currentUni=unis[i][0];$("home").style.display="none";$("detail").style.display="block";$("detailImg").src=unis[i][1];$("detailName").textContent=unis[i][0]+" - "+unis[i][2];window.scrollTo(0,0);loadMsgs();clearInterval(timer);timer=setInterval(loadMsgs,4000);}
 function closeUni(){$("detail").style.display="none";$("home").style.display="block";clearInterval(timer);}
-function esc(s){let d=document.createElement("div");d.textContent=s;return d.innerHTML;}
-async function loadMsgs(){
-let r=await fetch(SB+"/rest/v1/campus_messages?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.asc&limit=100",{headers:H});
-let data=await r.json();
-if(!Array.isArray(data)){$("chat").innerHTML="Chat error: "+esc(JSON.stringify(data));return;}
-$("chat").innerHTML=data.length?data.map(m=>`<div class="bubble"><b>${esc(m.name)}</b><small>${new Date(m.created_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</small><br>${esc(m.text)}</div>`).join(""):"No messages yet. Be first 🔥";
-$("chat").scrollTop=$("chat").scrollHeight;
-}
-async function sendMsg(){
-let text=$("chatInput").value.trim();if(!text)return;
-let users=JSON.parse(localStorage.getItem("users")||"{}");let u=users[localStorage.getItem("currentUser")];
-if(!u){alert("Register / login first, top of page");closeUni();window.scrollTo(0,0);return;}
-$("chatInput").value="";
-let r=await fetch(SB+"/rest/v1/campus_messages",{method:"POST",headers:H,body:JSON.stringify({uni:currentUni,name:u.name,text:text})});
-if(!r.ok)alert("Send failed: "+await r.text());
-loadMsgs();
-}
+function esc(s){let d=document.createElement("div");d.textContent=s||"";return d.innerHTML;}
+async function loadMsgs(){let r=await fetch(SB+"/rest/v1/campus_messages?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.asc&limit=100",{headers:H});let data=await r.json();if(!Array.isArray(data)){$("chat").innerHTML="Chat error";return;}$("chat").innerHTML=data.length?data.map(m=>`<div class="bubble"><b>${esc(m.name)}</b><small>${new Date(m.created_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</small><br>${esc(m.text)}</div>`).join(""):"No messages yet. Be first 🔥";$("chat").scrollTop=$("chat").scrollHeight;}
+async function sendMsg(){let text=$("chatInput").value.trim();if(!text)return;let u=me();if(!u){alert("Register / login first, top of page");closeUni();window.scrollTo(0,0);return;}$("chatInput").value="";await fetch(SB+"/rest/v1/campus_messages",{method:"POST",headers:H,body:JSON.stringify({uni:currentUni,name:u.name,text:text})});loadMsgs();}
 let mode="register";
 function toggleMode(){mode=mode=="register"?"login":"register";$("titleEl").textContent=mode=="register"?"Create account":"Welcome back";$("btnEl").textContent=mode=="register"?"Register":"Login";$("nameWrap").style.display=mode=="register"?"":"none";$("uniWrap").style.display=mode=="register"?"":"none";$("switchText").innerHTML=mode=="register"?'Already have account? <a onclick="toggleMode()">Login</a>':'New here? <a onclick="toggleMode()">Register</a>';}
 function cleanPhone(p){p=p.replace(/[\s-]/g,"");if(p.startsWith("+233"))p="0"+p.slice(4);if(p.startsWith("233"))p="0"+p.slice(3);return p;}
-function submitAuth(){let p=cleanPhone($("phoneEl").value);if(!/^0\d{9}$/.test(p)){$("msg").textContent="Enter correct Ghana number, 10 digits";return;}let users=JSON.parse(localStorage.getItem("users")||"{}");if(mode=="register"){if($("nameEl").value.trim().length<2){$("msg").textContent="Enter your name";return;}if(users[p]){$("msg").textContent="Number already registered, login";return;}users[p]={name:$("nameEl").value.trim(),phone:p,uni:$("uniEl").value,email:""};}else if(!users[p]){$("msg").textContent="Number not registered, register first";return;}localStorage.setItem("users",JSON.stringify(users));localStorage.setItem("currentUser",p);showProfile();}
-function showProfile(){let users=JSON.parse(localStorage.getItem("users")||"{}");let u=users[localStorage.getItem("currentUser")];if(!u)return;$("authBox").style.display="none";$("profileBox").style.display="block";$("welcomeEl").textContent="Welcome, "+u.name+" 👋";$("infoEl").innerHTML=u.uni+"<br>"+u.phone+(u.email?"<br>"+u.email:"");$("emailEl").value=u.email||"";}
-function saveEmail(){let users=JSON.parse(localStorage.getItem("users"));let p=localStorage.getItem("currentUser");let e=$("emailEl").value.trim();if(e&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){alert("Email not correct");return;}users[p].email=e;localStorage.setItem("users",JSON.stringify(users));showProfile();alert("Saved ✅");}
-function logout(){localStorage.removeItem("currentUser");location.reload();}
+async function submitAuth(){
+let p=cleanPhone($("phoneEl").value);
+if(!/^0\d{9}$/.test(p)){$("msg").textContent="Enter correct Ghana number, 10 digits";return;}
+$("msg").textContent="Please wait...";
+let r=await fetch(SB+"/rest/v1/campus_users?phone=eq."+p,{headers:H});
+let found=await r.json();
+if(mode=="register"){
+if($("nameEl").value.trim().length<2){$("msg").textContent="Enter your name";return;}
+if(found.length){$("msg").textContent="Number already registered, login";return;}
+let u={phone:p,name:$("nameEl").value.trim(),uni:$("uniEl").value,email:""};
+let r2=await fetch(SB+"/rest/v1/campus_users",{method:"POST",headers:H,body:JSON.stringify(u)});
+if(!r2.ok){$("msg").textContent="Register failed, try again";return;}
+localStorage.setItem("me",JSON.stringify(u));
+}else{
+if(!found.length){$("msg").textContent="Number not registered, register first";return;}
+localStorage.setItem("me",JSON.stringify(found[0]));
+}
+showProfile();
+}
+function showProfile(){let u=me();if(!u)return;$("authBox").style.display="none";$("profileBox").style.display="block";$("welcomeEl").textContent="Welcome, "+u.name+" 👋";$("infoEl").innerHTML=esc(u.uni)+"<br>"+esc(u.phone)+(u.email?"<br>"+esc(u.email):"");$("emailEl").value=u.email||"";}
+async function saveEmail(){let u=me();let e=$("emailEl").value.trim();if(e&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){alert("Email not correct");return;}await fetch(SB+"/rest/v1/campus_users?phone=eq."+u.phone,{method:"PATCH",headers:H,body:JSON.stringify({email:e})});u.email=e;localStorage.setItem("me",JSON.stringify(u));showProfile();alert("Saved ✅");}
+function logout(){localStorage.removeItem("me");location.reload();}
 showProfile();
 </script>
 </body>
