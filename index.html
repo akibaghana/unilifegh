@@ -26,6 +26,7 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;co
 .back{width:auto;padding:10px 18px;margin-bottom:14px}
 .shareBtn{width:auto;background:#25D366;color:#000;padding:12px 20px;border-radius:24px;margin:6px}
 .allBtn{width:auto;padding:14px 24px;border-radius:24px;margin:10px 6px;font-size:17px}
+#studentsBar{font-size:18px;font-weight:bold;color:#FFD700;margin:8px}
 #chat{background:#151515;border-radius:18px;padding:16px;margin:16px 0;min-height:160px;max-height:360px;overflow-y:auto}
 .bubble,.post{background:#222;border-radius:14px;padding:12px;margin:10px 0}
 .post{background:#151515;border:1px solid #2a2a2a}
@@ -54,6 +55,7 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;co
 <div class="uni-banner"><div class="uni-track" id="track"></div></div>
 <h1>🎓 UniLifeGH</h1>
 <p style="color:#aaa">Posts, photos, videos & chat for your campus</p>
+<p id="studentsBar">👥 Loading students...</p>
 <button class="shareBtn" onclick="shareApp()">📲 Invite friends on WhatsApp</button>
 <div class="box" id="authBox">
 <h2 id="titleEl">Create account</h2>
@@ -86,6 +88,7 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;co
 <div id="detail">
 <button class="back" onclick="closeUni()">← Back</button>
 <img id="detailImg"><h2 id="detailName"></h2>
+<p id="detailStudents" style="color:#FFD700;font-weight:bold"></p>
 <button class="shareBtn" onclick="shareApp()">📲 Invite campus friends</button>
 <div class="tabs" id="tabs">
 <button id="tabFeed" class="on" onclick="showTab('feed')">📰 Feed</button>
@@ -119,8 +122,10 @@ const unis=[["KNUTSFORD - East Legon","knutsford.jpg","Accra"],["UG Legon","ug.J
 [...unis,...unis].forEach((u,i)=>$("track").innerHTML+=`<div class="card"><img src="${u[1]}"><span class="${i%20==0?"gold":""}">${i%20==0?"⭐ ":""}${u[0]}</span></div>`);
 unis.forEach(u=>$("uniEl").innerHTML+=`<option>${u[0]}</option>`);
 $("uniEl").innerHTML+=`<option>Other University</option>`;
-function renderGrid(q=""){q=q.toLowerCase().trim();let list=unis.map((u,i)=>[u,i]).filter(([u])=>!q||u[0].toLowerCase().includes(q)||u[2].toLowerCase().includes(q));$("countEl").textContent=list.length+(list.length==1?" university":" universities");$("grid").innerHTML=list.length?list.map(([u,i])=>`<div class="gcard" onclick="openUni(${i})"><img src="${u[1]}"><div>${i==0?"⭐ ":""}${u[0]}<br><small>📍 ${u[2]}</small></div></div>`).join(""):"<p>Not added yet. Choose Other University when registering.</p>";}
+let uniCounts={};
+function renderGrid(q=""){q=(q||"").toLowerCase().trim();let list=unis.map((u,i)=>[u,i]).filter(([u])=>!q||u[0].toLowerCase().includes(q)||u[2].toLowerCase().includes(q));$("countEl").textContent=list.length+(list.length==1?" university":" universities");$("grid").innerHTML=list.length?list.map(([u,i])=>`<div class="gcard" onclick="openUni(${i})"><img src="${u[1]}"><div>${i==0?"⭐ ":""}${u[0]}<br><small>📍 ${u[2]} · 👥 ${uniCounts[u[0]]||0} joined</small></div></div>`).join(""):"<p>Not added yet. Choose Other University when registering.</p>";}
 renderGrid();
+async function loadCounts(){try{let d=await(await fetch(SB+"/rest/v1/campus_users?select=uni&limit=5000",{headers:H})).json();if(!Array.isArray(d))return;uniCounts={};d.forEach(r=>uniCounts[r.uni]=(uniCounts[r.uni]||0)+1);$("studentsBar").textContent="👥 "+d.length+(d.length==1?" student":" students")+" joined";renderGrid($("searchEl").value);}catch(e){$("studentsBar").textContent="";}}
 let currentUni="",timer,photoData="",videoFile=null,recorder=null,recStream=null,recChunks=[],recInt=null;
 function me(){try{return JSON.parse(localStorage.getItem("me"))}catch(e){return null}}
 function esc(s){let d=document.createElement("div");d.textContent=s||"";return d.innerHTML;}
@@ -130,9 +135,9 @@ function canDelete(name){let u=me();return u&&(u.is_admin||u.name==name);}
 async function delItem(table,id){if(!confirm("Delete this? It will disappear for everyone."))return;await fetch(SB+"/rest/v1/"+table+"?id=eq."+id,{method:"DELETE",headers:H});loadPosts();if(currentUni!="ALL")loadMsgs();}
 function shareApp(){let u=me();let uni=(currentUni&&currentUni!="ALL")?currentUni:(u?u.uni:"");let text="🎓 Join me on UniLifeGH!"+(uni?" I'm on "+uni+" campus.":"")+" Posts, photos, videos and chat for Ghana universities. Register free here: "+location.href.split("#")[0];window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");}
 function startTimer(){clearInterval(timer);timer=setInterval(()=>{if(document.activeElement.tagName!="INPUT"&&document.activeElement.tagName!="TEXTAREA"&&!recorder)loadPosts();if(currentUni!="ALL")loadMsgs();},8000);}
-function openUni(i){currentUni=unis[i][0];$("home").style.display="none";$("detail").style.display="block";$("detailImg").style.display="";$("tabs").style.display="flex";$("detailImg").src=unis[i][1];$("detailName").textContent=unis[i][0]+" - "+unis[i][2];window.scrollTo(0,0);showTab('feed');loadPosts();loadMsgs();startTimer();}
-function openAll(){currentUni="ALL";$("home").style.display="none";$("detail").style.display="block";$("detailImg").style.display="none";$("tabs").style.display="none";$("detailName").textContent="🌍 All Campuses - Ghana";window.scrollTo(0,0);showTab('feed');loadPosts();startTimer();}
-function closeUni(){stopRecord();$("detail").style.display="none";$("home").style.display="block";currentUni="";clearInterval(timer);}
+function openUni(i){currentUni=unis[i][0];$("home").style.display="none";$("detail").style.display="block";$("detailImg").style.display="";$("tabs").style.display="flex";$("detailImg").src=unis[i][1];$("detailName").textContent=unis[i][0]+" - "+unis[i][2];let n=uniCounts[currentUni]||0;$("detailStudents").textContent="👥 "+n+(n==1?" student":" students")+" joined";window.scrollTo(0,0);showTab('feed');loadPosts();loadMsgs();startTimer();}
+function openAll(){currentUni="ALL";$("home").style.display="none";$("detail").style.display="block";$("detailImg").style.display="none";$("tabs").style.display="none";$("detailName").textContent="🌍 All Campuses - Ghana";$("detailStudents").textContent=$("studentsBar").textContent;window.scrollTo(0,0);showTab('feed');loadPosts();startTimer();}
+function closeUni(){stopRecord();$("detail").style.display="none";$("home").style.display="block";currentUni="";clearInterval(timer);loadCounts();}
 function showTab(t){$("feedBox").style.display=t=='feed'?"":"none";$("chatBox").style.display=t=='chat'?"":"none";$("tabFeed").className=t=='feed'?"on":"";$("tabChat").className=t=='chat'?"on":"";}
 function clearMedia(){photoData="";videoFile=null;$("preview").style.display="none";$("previewVid").style.display="none";$("previewVid").src="";}
 function pickPhoto(input){let f=input.files[0];if(!f)return;clearMedia();let img=new Image();img.onload=function(){let c=document.createElement("canvas");let scale=Math.min(1,900/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);photoData=c.toDataURL("image/jpeg",0.72);$("preview").src=photoData;$("preview").style.display="block";};img.src=URL.createObjectURL(f);}
@@ -177,7 +182,7 @@ $("postBtn").textContent="Posting...";
 let r=await fetch(SB+"/rest/v1/campus_posts",{method:"POST",headers:H,body:JSON.stringify({uni:uni,name:u.name,text:text||(videoUrl?"🎥":"📸"),image:photoData||null,video:videoUrl,avatar:u.avatar||null})});
 if(!r.ok)throw new Error("post failed");
 $("postInput").value="";clearMedia();$("photoInput").value="";loadPosts();
-}catch(e){alert("Failed. Check SQL run + bucket exists, then try again.");}
+}catch(e){alert("Failed. Try again.");}
 $("postBtn").textContent="Post";}
 async function likePost(id,n){await fetch(SB+"/rest/v1/campus_posts?id=eq."+id,{method:"PATCH",headers:H,body:JSON.stringify({likes:n+1})});loadPosts();}
 async function loadMsgs(){let r=await fetch(SB+"/rest/v1/campus_messages?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.asc&limit=100",{headers:H});let d=await r.json();if(!Array.isArray(d))return;$("chat").innerHTML=d.length?d.map(m=>`<div class="bubble">${avHtml(m.name,m.avatar)}<b>${esc(m.name)}</b><small>${ago(m.created_at)}</small>${canDelete(m.name)?` <span onclick="delItem('campus_messages','${m.id}')" style="cursor:pointer;float:right">🗑️</span>`:""}<br>${esc(m.text)}</div>`).join(""):"No messages yet.";$("chat").scrollTop=$("chat").scrollHeight;}
@@ -185,12 +190,12 @@ async function sendMsg(){let text=$("chatInput").value.trim();if(!text)return;le
 let mode="register";
 function toggleMode(){mode=mode=="register"?"login":"register";$("titleEl").textContent=mode=="register"?"Create account":"Welcome back";$("btnEl").textContent=mode=="register"?"Register":"Login";$("nameWrap").style.display=mode=="register"?"":"none";$("uniWrap").style.display=mode=="register"?"":"none";$("switchText").innerHTML=mode=="register"?'Already have account? <a onclick="toggleMode()">Login</a>':'New here? <a onclick="toggleMode()">Register</a>';}
 function cleanPhone(p){p=p.replace(/[\s-]/g,"");if(p.startsWith("+233"))p="0"+p.slice(4);if(p.startsWith("233"))p="0"+p.slice(3);return p;}
-async function submitAuth(){let p=cleanPhone($("phoneEl").value);if(!/^0\d{9}$/.test(p)){$("msg").textContent="Enter correct Ghana number";return;}$("msg").textContent="Please wait...";let found=await(await fetch(SB+"/rest/v1/campus_users?phone=eq."+p,{headers:H})).json();if(mode=="register"){if($("nameEl").value.trim().length<2){$("msg").textContent="Enter your name";return;}if(found.length){$("msg").textContent="Already registered, login";return;}let u={phone:p,name:$("nameEl").value.trim(),uni:$("uniEl").value,email:"",avatar:null,is_admin:false};let r=await fetch(SB+"/rest/v1/campus_users",{method:"POST",headers:H,body:JSON.stringify(u)});if(!r.ok){$("msg").textContent="Failed, try again";return;}localStorage.setItem("me",JSON.stringify(u));}else{if(!found.length){$("msg").textContent="Not registered yet";return;}localStorage.setItem("me",JSON.stringify(found[0]));}showProfile();}
+async function submitAuth(){let p=cleanPhone($("phoneEl").value);if(!/^0\d{9}$/.test(p)){$("msg").textContent="Enter correct Ghana number";return;}$("msg").textContent="Please wait...";let found=await(await fetch(SB+"/rest/v1/campus_users?phone=eq."+p,{headers:H})).json();if(mode=="register"){if($("nameEl").value.trim().length<2){$("msg").textContent="Enter your name";return;}if(found.length){$("msg").textContent="Already registered, login";return;}let u={phone:p,name:$("nameEl").value.trim(),uni:$("uniEl").value,email:"",avatar:null,is_admin:false};let r=await fetch(SB+"/rest/v1/campus_users",{method:"POST",headers:H,body:JSON.stringify(u)});if(!r.ok){$("msg").textContent="Failed, try again";return;}localStorage.setItem("me",JSON.stringify(u));}else{if(!found.length){$("msg").textContent="Not registered yet";return;}localStorage.setItem("me",JSON.stringify(found[0]));}showProfile();loadCounts();}
 function showProfile(){let u=me();if(!u)return;$("authBox").style.display="none";$("profileBox").style.display="block";$("avatarWrap").innerHTML=u.avatar?`<img class="avatar" src="${u.avatar}" onclick="document.getElementById('avatarInput').click()">`:`<span class="avatar" onclick="document.getElementById('avatarInput').click()">${esc(u.name[0].toUpperCase())}📸</span>`;$("welcomeEl").textContent=u.name+(u.is_admin?" 👑 Admin":"");$("infoEl").textContent=u.uni;$("emailEl").value=u.email||"";}
 async function refreshMe(){let u=me();if(!u)return;try{let d=await(await fetch(SB+"/rest/v1/campus_users?phone=eq."+u.phone,{headers:H})).json();if(d.length){localStorage.setItem("me",JSON.stringify(d[0]));showProfile();}}catch(e){}}
 async function saveEmail(){let u=me(),e=$("emailEl").value.trim();if(e&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){alert("Email not correct");return;}await fetch(SB+"/rest/v1/campus_users?phone=eq."+u.phone,{method:"PATCH",headers:H,body:JSON.stringify({email:e})});u.email=e;localStorage.setItem("me",JSON.stringify(u));showProfile();alert("Saved ✅");}
 function logout(){localStorage.removeItem("me");location.reload();}
-showProfile();refreshMe();
+showProfile();refreshMe();loadCounts();
 </script>
 </body>
 </html>
