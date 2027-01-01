@@ -223,5 +223,11 @@ document.getElementById('installBtn').onclick = async () => {
   document.getElementById('installBtn').style.display = 'none';
 };
 </script>
+<div id="iosTip" style="display:none;position:fixed;bottom:85px;left:16px;right:16px;z-index:999;background:#FFD700;color:#000;font-weight:bold;text-align:center;padding:13px;border-radius:16px;box-shadow:0 4px 16px #000">📲 Install: tap Share ⬆️ then Add to Home Screen</div>
+<script>
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = window.navigator.standalone === true;
+if(isIOS && !isStandalone) document.getElementById('iosTip').style.display = 'block';
+</script>
 </body>
 </html>
