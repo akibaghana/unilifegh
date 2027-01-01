@@ -25,11 +25,13 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;co
 #detailImg{width:100%;height:300px;object-fit:cover;border-radius:20px}
 .back{width:auto;padding:10px 18px;margin-bottom:14px}
 .shareBtn{width:auto;background:#25D366;color:#000;padding:12px 20px;border-radius:24px;margin:6px}
+.allBtn{width:auto;padding:14px 24px;border-radius:24px;margin:10px 6px;font-size:17px}
 #chat{background:#151515;border-radius:18px;padding:16px;margin:16px 0;min-height:160px;max-height:360px;overflow-y:auto}
 .bubble,.post{background:#222;border-radius:14px;padding:12px;margin:10px 0}
 .post{background:#151515;border:1px solid #2a2a2a}
 .bubble b,.post b{color:#FFD700}.bubble small,.post small{color:#888;float:right}
 .post p{font-size:17px;line-height:1.4}
+.uniTag{color:#aaa;font-size:13px}
 .postImg{width:100%;border-radius:14px;margin:8px 0;display:block}
 .likeBtn{width:auto;background:#2a2a2a;color:#fff;padding:8px 16px;border-radius:20px}
 .delBtn{width:auto;background:#3a1515;color:#ff6b6b;padding:8px 14px;border-radius:20px;font-size:14px;float:right}
@@ -74,6 +76,7 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;co
 </div>
 </div>
 <div id="home">
+<button class="allBtn" onclick="openAll()">🌍 All Campuses Feed</button>
 <h2>Choose your university</h2>
 <div class="searchWrap"><input id="searchEl" placeholder="🔍 Search university or city... e.g. Kumasi" oninput="renderGrid(this.value)"><p id="countEl" style="color:#888"></p></div>
 <div class="grid" id="grid"></div>
@@ -82,7 +85,7 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;co
 <button class="back" onclick="closeUni()">← Back</button>
 <img id="detailImg"><h2 id="detailName"></h2>
 <button class="shareBtn" onclick="shareApp()">📲 Invite campus friends</button>
-<div class="tabs">
+<div class="tabs" id="tabs">
 <button id="tabFeed" class="on" onclick="showTab('feed')">📰 Feed</button>
 <button id="tabChat" onclick="showTab('chat')">💬 Chat</button>
 </div>
@@ -115,21 +118,24 @@ function esc(s){let d=document.createElement("div");d.textContent=s||"";return d
 function ago(t){let s=(Date.now()-new Date(t))/1000;if(s<60)return"now";if(s<3600)return Math.floor(s/60)+"m";if(s<86400)return Math.floor(s/3600)+"h";return Math.floor(s/86400)+"d";}
 function avHtml(name,avatar){return avatar?`<img class="avatarSm" src="${avatar}">`:`<span class="avatarSm">${esc((name||"?")[0].toUpperCase())}</span>`;}
 function canDelete(name){let u=me();return u&&(u.is_admin||u.name==name);}
-async function delItem(table,id){if(!confirm("Delete this? It will disappear for everyone."))return;await fetch(SB+"/rest/v1/"+table+"?id=eq."+id,{method:"DELETE",headers:H});loadPosts();loadMsgs();}
-function shareApp(){let u=me();let uni=currentUni||(u?u.uni:"");let text="🎓 Join me on UniLifeGH!"+(uni?" I'm on "+uni+" campus.":"")+" Posts, photos and chat for Ghana universities. Register free here: "+location.href.split("#")[0];window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");}
-function openUni(i){currentUni=unis[i][0];$("home").style.display="none";$("detail").style.display="block";$("detailImg").src=unis[i][1];$("detailName").textContent=unis[i][0]+" - "+unis[i][2];window.scrollTo(0,0);showTab('feed');loadPosts();loadMsgs();clearInterval(timer);timer=setInterval(()=>{if(document.activeElement.tagName!="INPUT"&&document.activeElement.tagName!="TEXTAREA")loadPosts();loadMsgs();},8000);}
+async function delItem(table,id){if(!confirm("Delete this? It will disappear for everyone."))return;await fetch(SB+"/rest/v1/"+table+"?id=eq."+id,{method:"DELETE",headers:H});loadPosts();if(currentUni!="ALL")loadMsgs();}
+function shareApp(){let u=me();let uni=(currentUni&&currentUni!="ALL")?currentUni:(u?u.uni:"");let text="🎓 Join me on UniLifeGH!"+(uni?" I'm on "+uni+" campus.":"")+" Posts, photos and chat for Ghana universities. Register free here: "+location.href.split("#")[0];window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");}
+function startTimer(){clearInterval(timer);timer=setInterval(()=>{if(document.activeElement.tagName!="INPUT"&&document.activeElement.tagName!="TEXTAREA")loadPosts();if(currentUni!="ALL")loadMsgs();},8000);}
+function openUni(i){currentUni=unis[i][0];$("home").style.display="none";$("detail").style.display="block";$("detailImg").style.display="";$("tabs").style.display="flex";$("detailImg").src=unis[i][1];$("detailName").textContent=unis[i][0]+" - "+unis[i][2];window.scrollTo(0,0);showTab('feed');loadPosts();loadMsgs();startTimer();}
+function openAll(){currentUni="ALL";$("home").style.display="none";$("detail").style.display="block";$("detailImg").style.display="none";$("tabs").style.display="none";$("detailName").textContent="🌍 All Campuses - Ghana";window.scrollTo(0,0);showTab('feed');loadPosts();startTimer();}
 function closeUni(){$("detail").style.display="none";$("home").style.display="block";currentUni="";clearInterval(timer);}
 function showTab(t){$("feedBox").style.display=t=='feed'?"":"none";$("chatBox").style.display=t=='chat'?"":"none";$("tabFeed").className=t=='feed'?"on":"";$("tabChat").className=t=='chat'?"on":"";}
 function pickPhoto(input){let f=input.files[0];if(!f)return;let img=new Image();img.onload=function(){let c=document.createElement("canvas");let scale=Math.min(1,900/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);photoData=c.toDataURL("image/jpeg",0.72);$("preview").src=photoData;$("preview").style.display="block";};img.src=URL.createObjectURL(f);}
 function pickAvatar(input){let f=input.files[0];if(!f)return;let img=new Image();img.onload=async function(){let c=document.createElement("canvas");c.width=300;c.height=300;let s=Math.min(img.width,img.height);c.getContext("2d").drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,300,300);let data=c.toDataURL("image/jpeg",0.75);let u=me();u.avatar=data;localStorage.setItem("me",JSON.stringify(u));showProfile();await fetch(SB+"/rest/v1/campus_users?phone=eq."+u.phone,{method:"PATCH",headers:H,body:JSON.stringify({avatar:data})});alert("Profile photo saved ✅");};img.src=URL.createObjectURL(f);}
 async function loadPosts(){
-let posts=await(await fetch(SB+"/rest/v1/campus_posts?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.desc&limit=50",{headers:H})).json();
+let url=currentUni=="ALL"?SB+"/rest/v1/campus_posts?order=created_at.desc&limit=50":SB+"/rest/v1/campus_posts?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.desc&limit=50";
+let posts=await(await fetch(url,{headers:H})).json();
 let comments=await(await fetch(SB+"/rest/v1/post_comments?order=created_at.asc&limit=300",{headers:H})).json();
 if(!Array.isArray(posts)){$("feed").innerHTML="Feed error";return;}
 if(!Array.isArray(comments))comments=[];
 $("feed").innerHTML=posts.length?posts.map(p=>{
 let cs=comments.filter(c=>c.post_id==p.id);
-return `<div class="post">${avHtml(p.name,p.avatar)}<b>${esc(p.name)}</b><small>${ago(p.created_at)}</small><p>${esc(p.text)}</p>
+return `<div class="post">${avHtml(p.name,p.avatar)}<b>${esc(p.name)}</b><small>${ago(p.created_at)}</small><br><span class="uniTag">🎓 ${esc(p.uni)}</span><p>${esc(p.text)}</p>
 ${p.image?`<img class="postImg" src="${p.image}">`:""}
 <button class="likeBtn" onclick="likePost('${p.id}',${p.likes||0})">❤️ ${p.likes||0}</button>
 <span style="color:#888"> 💬 ${cs.length}</span>
@@ -139,7 +145,7 @@ ${cs.map(c=>`<div class="comment">${avHtml(c.name,c.avatar)}<b>${esc(c.name)}</b
 <div class="cRow"><input id="c-${p.id}" placeholder="Write a comment..." onkeydown="if(event.key=='Enter')sendComment('${p.id}')"><button onclick="sendComment('${p.id}')">Send</button></div>
 </div>`;}).join(""):"No posts yet. Be first 🔥";}
 async function sendComment(postId){let el=$("c-"+postId),text=el.value.trim();if(!text)return;let u=me();if(!u){alert("Register / login first");return;}el.value="";await fetch(SB+"/rest/v1/post_comments",{method:"POST",headers:H,body:JSON.stringify({post_id:postId,name:u.name,text:text,avatar:u.avatar||null})});loadPosts();}
-async function sendPost(){let text=$("postInput").value.trim();if(!text&&!photoData)return;let u=me();if(!u){alert("Register / login first");closeUni();window.scrollTo(0,0);return;}$("postBtn").textContent="Posting...";let r=await fetch(SB+"/rest/v1/campus_posts",{method:"POST",headers:H,body:JSON.stringify({uni:currentUni,name:u.name,text:text||"📸",image:photoData||null,avatar:u.avatar||null})});$("postBtn").textContent="Post";if(!r.ok){alert("Post failed, photo maybe too big");return;}$("postInput").value="";photoData="";$("preview").style.display="none";$("photoInput").value="";loadPosts();}
+async function sendPost(){let text=$("postInput").value.trim();if(!text&&!photoData)return;let u=me();if(!u){alert("Register / login first");closeUni();window.scrollTo(0,0);return;}let uni=currentUni=="ALL"?u.uni:currentUni;$("postBtn").textContent="Posting...";let r=await fetch(SB+"/rest/v1/campus_posts",{method:"POST",headers:H,body:JSON.stringify({uni:uni,name:u.name,text:text||"📸",image:photoData||null,avatar:u.avatar||null})});$("postBtn").textContent="Post";if(!r.ok){alert("Post failed, photo maybe too big");return;}$("postInput").value="";photoData="";$("preview").style.display="none";$("photoInput").value="";loadPosts();}
 async function likePost(id,n){await fetch(SB+"/rest/v1/campus_posts?id=eq."+id,{method:"PATCH",headers:H,body:JSON.stringify({likes:n+1})});loadPosts();}
 async function loadMsgs(){let r=await fetch(SB+"/rest/v1/campus_messages?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.asc&limit=100",{headers:H});let d=await r.json();if(!Array.isArray(d))return;$("chat").innerHTML=d.length?d.map(m=>`<div class="bubble">${avHtml(m.name,m.avatar)}<b>${esc(m.name)}</b><small>${ago(m.created_at)}</small>${canDelete(m.name)?` <span onclick="delItem('campus_messages','${m.id}')" style="cursor:pointer;float:right">🗑️</span>`:""}<br>${esc(m.text)}</div>`).join(""):"No messages yet.";$("chat").scrollTop=$("chat").scrollHeight;}
 async function sendMsg(){let text=$("chatInput").value.trim();if(!text)return;let u=me();if(!u){alert("Register / login first");closeUni();window.scrollTo(0,0);return;}$("chatInput").value="";await fetch(SB+"/rest/v1/campus_messages",{method:"POST",headers:H,body:JSON.stringify({uni:currentUni,name:u.name,text:text,avatar:u.avatar||null})});loadMsgs();}
