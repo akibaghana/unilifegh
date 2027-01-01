@@ -29,6 +29,9 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;fo
 .likeBtn{width:auto;background:#2a2a2a;color:#fff;padding:8px 16px;border-radius:20px}
 .sendRow{display:flex;gap:8px}.sendRow input{margin:0}.sendRow button{width:90px}
 .tabs{display:flex;gap:8px;margin:16px 0}.tabs button{background:#222;color:#fff}.tabs button.on{background:#FFD700;color:#000}
+.comment{border-top:1px solid #2a2a2a;padding:8px 2px;font-size:15px}
+.comment b{color:#fff}
+.cRow{display:flex;gap:8px;margin-top:10px}.cRow input{margin:0;padding:10px}.cRow button{width:80px;padding:10px}
 </style>
 </head>
 <body>
@@ -79,10 +82,23 @@ let currentUni="",timer;
 function me(){try{return JSON.parse(localStorage.getItem("me"))}catch(e){return null}}
 function esc(s){let d=document.createElement("div");d.textContent=s||"";return d.innerHTML;}
 function ago(t){let s=(Date.now()-new Date(t))/1000;if(s<60)return"now";if(s<3600)return Math.floor(s/60)+"m";if(s<86400)return Math.floor(s/3600)+"h";return Math.floor(s/86400)+"d";}
-function openUni(i){currentUni=unis[i][0];$("home").style.display="none";$("detail").style.display="block";$("detailImg").src=unis[i][1];$("detailName").textContent=unis[i][0]+" - "+unis[i][2];window.scrollTo(0,0);showTab('feed');loadPosts();loadMsgs();clearInterval(timer);timer=setInterval(()=>{loadPosts();loadMsgs();},6000);}
+function openUni(i){currentUni=unis[i][0];$("home").style.display="none";$("detail").style.display="block";$("detailImg").src=unis[i][1];$("detailName").textContent=unis[i][0]+" - "+unis[i][2];window.scrollTo(0,0);showTab('feed');loadPosts();loadMsgs();clearInterval(timer);timer=setInterval(()=>{if(document.activeElement.tagName!="INPUT"&&document.activeElement.tagName!="TEXTAREA")loadPosts();loadMsgs();},6000);}
 function closeUni(){$("detail").style.display="none";$("home").style.display="block";clearInterval(timer);}
 function showTab(t){$("feedBox").style.display=t=='feed'?"":"none";$("chatBox").style.display=t=='chat'?"":"none";$("tabFeed").className=t=='feed'?"on":"";$("tabChat").className=t=='chat'?"on":"";}
-async function loadPosts(){let r=await fetch(SB+"/rest/v1/campus_posts?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.desc&limit=50",{headers:H});let d=await r.json();if(!Array.isArray(d)){$("feed").innerHTML="Feed error";return;}$("feed").innerHTML=d.length?d.map(p=>`<div class="post"><b>${esc(p.name)}</b><small>${ago(p.created_at)}</small><p>${esc(p.text)}</p><button class="likeBtn" onclick="likePost('${p.id}',${p.likes||0})">❤️ ${p.likes||0}</button></div>`).join(""):"No posts yet. Be first 🔥";}
+async function loadPosts(){
+let posts=await(await fetch(SB+"/rest/v1/campus_posts?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.desc&limit=50",{headers:H})).json();
+let comments=await(await fetch(SB+"/rest/v1/post_comments?order=created_at.asc&limit=300",{headers:H})).json();
+if(!Array.isArray(posts)){$("feed").innerHTML="Feed error";return;}
+if(!Array.isArray(comments))comments=[];
+$("feed").innerHTML=posts.length?posts.map(p=>{
+let cs=comments.filter(c=>c.post_id==p.id);
+return `<div class="post"><b>${esc(p.name)}</b><small>${ago(p.created_at)}</small><p>${esc(p.text)}</p>
+<button class="likeBtn" onclick="likePost('${p.id}',${p.likes||0})">❤️ ${p.likes||0}</button>
+<span style="color:#888"> 💬 ${cs.length}</span>
+${cs.map(c=>`<div class="comment"><b>${esc(c.name)}</b> ${esc(c.text)} <small>${ago(c.created_at)}</small></div>`).join("")}
+<div class="cRow"><input id="c-${p.id}" placeholder="Write a comment..." onkeydown="if(event.key=='Enter')sendComment('${p.id}')"><button onclick="sendComment('${p.id}')">Send</button></div>
+</div>`;}).join(""):"No posts yet. Be first 🔥";}
+async function sendComment(postId){let el=$("c-"+postId),text=el.value.trim();if(!text)return;let u=me();if(!u){alert("Register / login first");return;}el.value="";await fetch(SB+"/rest/v1/post_comments",{method:"POST",headers:H,body:JSON.stringify({post_id:postId,name:u.name,text:text})});loadPosts();}
 async function sendPost(){let text=$("postInput").value.trim();if(!text)return;let u=me();if(!u){alert("Register / login first");closeUni();window.scrollTo(0,0);return;}$("postInput").value="";await fetch(SB+"/rest/v1/campus_posts",{method:"POST",headers:H,body:JSON.stringify({uni:currentUni,name:u.name,text:text})});loadPosts();}
 async function likePost(id,n){await fetch(SB+"/rest/v1/campus_posts?id=eq."+id,{method:"PATCH",headers:H,body:JSON.stringify({likes:n+1})});loadPosts();}
 async function loadMsgs(){let r=await fetch(SB+"/rest/v1/campus_messages?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.asc&limit=100",{headers:H});let d=await r.json();if(!Array.isArray(d))return;$("chat").innerHTML=d.length?d.map(m=>`<div class="bubble"><b>${esc(m.name)}</b><small>${ago(m.created_at)}</small><br>${esc(m.text)}</div>`).join(""):"No messages yet.";$("chat").scrollTop=$("chat").scrollHeight;}
