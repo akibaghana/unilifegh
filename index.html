@@ -6,7 +6,7 @@
 <style>
 body{margin:0;font-family:Arial;background:#000;color:#fff;text-align:center}
 .uni-banner{overflow:hidden;padding:14px 0;background:#111}
-.uni-track{display:flex;gap:16px;width:max-content;animation:move 25s linear infinite}
+.uni-track{display:flex;gap:16px;width:max-content;animation:move 60s linear infinite}
 .card{width:180px;flex-shrink:0;text-align:center}
 .card img{width:180px;height:120px;object-fit:cover;border-radius:16px;display:block}
 .card span{display:block;padding:8px 4px;font-weight:bold;font-size:14px}
@@ -20,16 +20,31 @@ body{margin:0;font-family:Arial;background:#000;color:#fff;text-align:center}
 <p>Ghana campus lifestyle, coming soon</p>
 <script>
 const unis=[
-["⭐ KNUTSFORD - East Legon","https://images.unsplash.com/photo-1562774053-701939374585?w=400"],
-["UG Legon","https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=400"],
-["KNUST","https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=400"],
-["UCC","https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?w=400"],
-["UPSA","https://images.unsplash.com/photo-1519452635265-7b1fbfd1e4e0?w=400"],
-["UEW","https://images.unsplash.com/photo-1607237138185-eedd9c632b0b?w=400"]
+["⭐ KNUTSFORD - East Legon","knutsford.jpg"],
+["UG Legon","ug.JPG"],
+["KNUST","knust.JPEG"],
+["UCC","ucc.JPEG"],
+["Ashesi","ashesi.JPG"],
+["Central University","centraluniversity.JPG"],
+["Wisconsin","wisconsin.JPG"],
+["UEW","uew.JPG"],
+["UMaT","umat.JPG"],
+["ATU","atu.JPG"],
+["UHAS","uhas.jpg"],
+["UDS","uds.JPG"],
+["GIJ","gij.JPG"],
+["UPSA","upsa.JPG"],
+["GIMPA","gimpa.JPG"],
+["Methodist","mothodist.JPG"],
+["TTU","ttu.JPG"],
+["37 Military","37.jpg"],
+["UENR","uenr.jpeg"],
+["UESD","uesd.jpeg"]
 ];
-let html="";
-for(let r=0;r<2;r++) unis.forEach(u=>html+=`<div class="card"><img src="${u[1]}"><span class="${u[0].includes('KNUTSFORD')?'gold':''}">${u[0]}</span></div>`);
-document.getElementById("track").innerHTML=html;
+const track=document.getElementById("track");
+[...unis,...unis].forEach(u=>{
+track.innerHTML+=`<div class="card"><img src="${u[1]}"><span class="${u[0].includes("KNUTSFORD")?"gold":""}">${u[0]}</span></div>`;
+});
 </script>
 </body>
 </html>
