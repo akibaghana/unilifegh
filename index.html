@@ -26,12 +26,14 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;fo
 .post{background:#151515;border:1px solid #2a2a2a}
 .bubble b,.post b{color:#FFD700}.bubble small,.post small{color:#888;float:right}
 .post p{font-size:17px;line-height:1.4}
+.postImg{width:100%;border-radius:14px;margin:8px 0;display:block}
 .likeBtn{width:auto;background:#2a2a2a;color:#fff;padding:8px 16px;border-radius:20px}
 .sendRow{display:flex;gap:8px}.sendRow input{margin:0}.sendRow button{width:90px}
 .tabs{display:flex;gap:8px;margin:16px 0}.tabs button{background:#222;color:#fff}.tabs button.on{background:#FFD700;color:#000}
-.comment{border-top:1px solid #2a2a2a;padding:8px 2px;font-size:15px}
-.comment b{color:#fff}
+.comment{border-top:1px solid #2a2a2a;padding:8px 2px;font-size:15px}.comment b{color:#fff}
 .cRow{display:flex;gap:8px;margin-top:10px}.cRow input{margin:0;padding:10px}.cRow button{width:80px;padding:10px}
+#preview{display:none;width:100%;border-radius:14px;margin-bottom:10px}
+.photoLabel{display:block;background:#222;border:1px dashed #555;padding:14px;border-radius:12px;text-align:center;margin-bottom:10px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -61,7 +63,9 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;fo
 </div>
 <div id="feedBox">
 <textarea id="postInput" rows="3" placeholder="What's happening on campus?"></textarea>
-<button onclick="sendPost()">Post</button>
+<label class="photoLabel">📸 Add photo<input type="file" id="photoInput" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>
+<img id="preview">
+<button onclick="sendPost()" id="postBtn">Post</button>
 <div id="feed" style="margin-top:16px">Loading...</div>
 </div>
 <div id="chatBox" style="display:none">
@@ -78,13 +82,14 @@ const unis=[["KNUTSFORD - East Legon","knutsford.jpg","Accra"],["UG Legon","ug.J
 [...unis,...unis].forEach((u,i)=>$("track").innerHTML+=`<div class="card"><img src="${u[1]}"><span class="${i%20==0?"gold":""}">${i%20==0?"⭐ ":""}${u[0]}</span></div>`);
 unis.forEach(u=>$("uniEl").innerHTML+=`<option>${u[0]}</option>`);
 unis.forEach((u,i)=>$("grid").innerHTML+=`<div class="gcard" onclick="openUni(${i})"><img src="${u[1]}"><div>${i==0?"⭐ ":""}${u[0]}<br><small>📍 ${u[2]}</small></div></div>`);
-let currentUni="",timer;
+let currentUni="",timer,photoData="";
 function me(){try{return JSON.parse(localStorage.getItem("me"))}catch(e){return null}}
 function esc(s){let d=document.createElement("div");d.textContent=s||"";return d.innerHTML;}
 function ago(t){let s=(Date.now()-new Date(t))/1000;if(s<60)return"now";if(s<3600)return Math.floor(s/60)+"m";if(s<86400)return Math.floor(s/3600)+"h";return Math.floor(s/86400)+"d";}
-function openUni(i){currentUni=unis[i][0];$("home").style.display="none";$("detail").style.display="block";$("detailImg").src=unis[i][1];$("detailName").textContent=unis[i][0]+" - "+unis[i][2];window.scrollTo(0,0);showTab('feed');loadPosts();loadMsgs();clearInterval(timer);timer=setInterval(()=>{if(document.activeElement.tagName!="INPUT"&&document.activeElement.tagName!="TEXTAREA")loadPosts();loadMsgs();},6000);}
+function openUni(i){currentUni=unis[i][0];$("home").style.display="none";$("detail").style.display="block";$("detailImg").src=unis[i][1];$("detailName").textContent=unis[i][0]+" - "+unis[i][2];window.scrollTo(0,0);showTab('feed');loadPosts();loadMsgs();clearInterval(timer);timer=setInterval(()=>{if(document.activeElement.tagName!="INPUT"&&document.activeElement.tagName!="TEXTAREA")loadPosts();loadMsgs();},8000);}
 function closeUni(){$("detail").style.display="none";$("home").style.display="block";clearInterval(timer);}
 function showTab(t){$("feedBox").style.display=t=='feed'?"":"none";$("chatBox").style.display=t=='chat'?"":"none";$("tabFeed").className=t=='feed'?"on":"";$("tabChat").className=t=='chat'?"on":"";}
+function pickPhoto(input){let f=input.files[0];if(!f)return;let img=new Image();img.onload=function(){let c=document.createElement("canvas");let scale=Math.min(1,900/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);photoData=c.toDataURL("image/jpeg",0.72);$("preview").src=photoData;$("preview").style.display="block";};img.src=URL.createObjectURL(f);}
 async function loadPosts(){
 let posts=await(await fetch(SB+"/rest/v1/campus_posts?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.desc&limit=50",{headers:H})).json();
 let comments=await(await fetch(SB+"/rest/v1/post_comments?order=created_at.asc&limit=300",{headers:H})).json();
@@ -93,13 +98,14 @@ if(!Array.isArray(comments))comments=[];
 $("feed").innerHTML=posts.length?posts.map(p=>{
 let cs=comments.filter(c=>c.post_id==p.id);
 return `<div class="post"><b>${esc(p.name)}</b><small>${ago(p.created_at)}</small><p>${esc(p.text)}</p>
+${p.image?`<img class="postImg" src="${p.image}">`:""}
 <button class="likeBtn" onclick="likePost('${p.id}',${p.likes||0})">❤️ ${p.likes||0}</button>
 <span style="color:#888"> 💬 ${cs.length}</span>
 ${cs.map(c=>`<div class="comment"><b>${esc(c.name)}</b> ${esc(c.text)} <small>${ago(c.created_at)}</small></div>`).join("")}
 <div class="cRow"><input id="c-${p.id}" placeholder="Write a comment..." onkeydown="if(event.key=='Enter')sendComment('${p.id}')"><button onclick="sendComment('${p.id}')">Send</button></div>
 </div>`;}).join(""):"No posts yet. Be first 🔥";}
 async function sendComment(postId){let el=$("c-"+postId),text=el.value.trim();if(!text)return;let u=me();if(!u){alert("Register / login first");return;}el.value="";await fetch(SB+"/rest/v1/post_comments",{method:"POST",headers:H,body:JSON.stringify({post_id:postId,name:u.name,text:text})});loadPosts();}
-async function sendPost(){let text=$("postInput").value.trim();if(!text)return;let u=me();if(!u){alert("Register / login first");closeUni();window.scrollTo(0,0);return;}$("postInput").value="";await fetch(SB+"/rest/v1/campus_posts",{method:"POST",headers:H,body:JSON.stringify({uni:currentUni,name:u.name,text:text})});loadPosts();}
+async function sendPost(){let text=$("postInput").value.trim();if(!text&&!photoData)return;let u=me();if(!u){alert("Register / login first");closeUni();window.scrollTo(0,0);return;}$("postBtn").textContent="Posting...";let r=await fetch(SB+"/rest/v1/campus_posts",{method:"POST",headers:H,body:JSON.stringify({uni:currentUni,name:u.name,text:text||"📸",image:photoData||null})});$("postBtn").textContent="Post";if(!r.ok){alert("Post failed, photo maybe too big");return;}$("postInput").value="";photoData="";$("preview").style.display="none";$("photoInput").value="";loadPosts();}
 async function likePost(id,n){await fetch(SB+"/rest/v1/campus_posts?id=eq."+id,{method:"PATCH",headers:H,body:JSON.stringify({likes:n+1})});loadPosts();}
 async function loadMsgs(){let r=await fetch(SB+"/rest/v1/campus_messages?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.asc&limit=100",{headers:H});let d=await r.json();if(!Array.isArray(d))return;$("chat").innerHTML=d.length?d.map(m=>`<div class="bubble"><b>${esc(m.name)}</b><small>${ago(m.created_at)}</small><br>${esc(m.text)}</div>`).join(""):"No messages yet.";$("chat").scrollTop=$("chat").scrollHeight;}
 async function sendMsg(){let text=$("chatInput").value.trim();if(!text)return;let u=me();if(!u){alert("Register / login first");closeUni();window.scrollTo(0,0);return;}$("chatInput").value="";await fetch(SB+"/rest/v1/campus_messages",{method:"POST",headers:H,body:JSON.stringify({uni:currentUni,name:u.name,text:text})});loadMsgs();}
