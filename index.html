@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UniLifeGH - Ghana Campus Life</title>
 <meta property="og:title" content="UniLifeGH 🎓">
-<meta property="og:description" content="Posts, photos, videos and chat for your Ghana university campus. Join free!">
+<meta property="og:description" content="Posts, photos, videos, chat and marketplace for your Ghana university. Join free!">
 <style>
 body{margin:0;font-family:Arial;background:#000;color:#fff;text-align:center}
 .uni-banner{overflow:hidden;padding:14px 0;background:#111}
@@ -36,12 +36,12 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;co
 .likeBtn{width:auto;background:#2a2a2a;color:#fff;padding:8px 16px;border-radius:20px}
 .delBtn{width:auto;background:#3a1515;color:#ff6b6b;padding:8px 14px;border-radius:20px;font-size:14px;float:right}
 .sendRow{display:flex;gap:8px}.sendRow input{margin:0}.sendRow button{width:90px}
-.tabs{display:flex;gap:8px;margin:16px 0}.tabs button{background:#222;color:#fff}.tabs button.on{background:#FFD700;color:#000}
+.tabs{display:flex;gap:8px;margin:16px 0}.tabs button{background:#222;color:#fff;padding:12px 4px}.tabs button.on{background:#FFD700;color:#000}
 .comment{border-top:1px solid #2a2a2a;padding:8px 2px;font-size:15px}.comment b{color:#fff}
 .cRow{display:flex;gap:8px;margin-top:10px}.cRow input{margin:0;padding:10px}.cRow button{width:80px;padding:10px}
-#preview,#previewVid,#camPreview{display:none;width:100%;border-radius:14px;margin-bottom:10px;background:#000}
+#preview,#previewVid,#camPreview,#sellPreview{display:none;width:100%;border-radius:14px;margin-bottom:10px;background:#000}
 .mediaRow{display:flex;gap:8px;margin-bottom:10px}
-.photoLabel{flex:1;background:#222;border:1px dashed #555;padding:14px 4px;border-radius:12px;text-align:center;cursor:pointer;font-size:15px}
+.photoLabel{flex:1;background:#222;border:1px dashed #555;padding:14px 4px;border-radius:12px;text-align:center;cursor:pointer;font-size:15px;display:block}
 .mediaRow button{flex:1;background:#222;color:#fff;border:1px dashed #555;font-size:15px;padding:14px 4px}
 #recBar{display:none;background:#3a1515;color:#ff6b6b;padding:12px;border-radius:12px;text-align:center;font-weight:bold;margin-bottom:10px}
 .searchWrap{max-width:600px;margin:0 auto;padding:0 16px}
@@ -49,12 +49,18 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;co
 .avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#FFD700;color:#000;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:24px;flex-shrink:0;cursor:pointer}
 .avatarSm{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#FFD700;color:#000;display:inline-flex;align-items:center;justify-content:center;font-weight:bold;vertical-align:middle;margin-right:8px}
 .miniBtn{width:auto;padding:9px 14px;border-radius:20px;font-size:14px}
+.marketGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:16px}
+.listing{background:#151515;border:1px solid #2a2a2a;border-radius:16px;overflow:hidden}
+.listing img{width:100%;height:140px;object-fit:cover;display:block;background:#222}
+.listing div{padding:12px}.price{color:#FFD700;font-size:19px;font-weight:bold}
+.waBtn{display:block;text-align:center;background:#25D366;color:#000;font-weight:bold;padding:11px;border-radius:10px;text-decoration:none;margin-top:10px}
+.sellBox{background:#151515;border-radius:16px;padding:16px}
 </style>
 </head>
 <body>
 <div class="uni-banner"><div class="uni-track" id="track"></div></div>
 <h1>🎓 UniLifeGH</h1>
-<p style="color:#aaa">Posts, photos, videos & chat for your campus</p>
+<p style="color:#aaa">Posts, photos, videos, chat & marketplace</p>
 <p id="studentsBar">👥 Loading students...</p>
 <button class="shareBtn" onclick="shareApp()">📲 Invite friends on WhatsApp</button>
 <div class="box" id="authBox">
@@ -80,7 +86,7 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;co
 </div>
 </div>
 <div id="home">
-<button class="allBtn" onclick="openAll()">🌍 All Campuses Feed</button>
+<button class="allBtn" onclick="openAll()">🌍 All Campuses</button>
 <h2>Choose your university</h2>
 <div class="searchWrap"><input id="searchEl" placeholder="🔍 Search university or city... e.g. Kumasi" oninput="renderGrid(this.value)"><p id="countEl" style="color:#888"></p></div>
 <div class="grid" id="grid"></div>
@@ -90,9 +96,10 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;co
 <img id="detailImg"><h2 id="detailName"></h2>
 <p id="detailStudents" style="color:#FFD700;font-weight:bold"></p>
 <button class="shareBtn" onclick="shareApp()">📲 Invite campus friends</button>
-<div class="tabs" id="tabs">
+<div class="tabs">
 <button id="tabFeed" class="on" onclick="showTab('feed')">📰 Feed</button>
 <button id="tabChat" onclick="showTab('chat')">💬 Chat</button>
+<button id="tabMarket" onclick="showTab('market')">🛍️ Market</button>
 </div>
 <div id="feedBox">
 <textarea id="postInput" rows="3" placeholder="What's happening on campus?"></textarea>
@@ -103,14 +110,25 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;co
 </div>
 <div id="recBar">🔴 Recording... <span id="recTime">30</span>s left</div>
 <video id="camPreview" autoplay muted playsinline></video>
-<img id="preview">
-<video id="previewVid" controls playsinline></video>
+<img id="preview"><video id="previewVid" controls playsinline></video>
 <button onclick="sendPost()" id="postBtn">Post</button>
 <div id="feed" style="margin-top:16px">Loading...</div>
 </div>
 <div id="chatBox" style="display:none">
 <div id="chat">Loading...</div>
 <div class="sendRow"><input id="chatInput" placeholder="Message your campus..." onkeydown="if(event.key=='Enter')sendMsg()"><button onclick="sendMsg()">Send</button></div>
+</div>
+<div id="marketBox" style="display:none">
+<div class="sellBox">
+<h3 style="margin-top:0">Sell something 🛍️</h3>
+<input id="sellTitle" placeholder="What you dey sell? e.g. iPhone 11, Hostel bed">
+<input id="sellPrice" placeholder="Price GH₵ e.g. 1500" inputmode="numeric">
+<label class="photoLabel" style="margin-bottom:10px">📸 Item photo<input type="file" id="sellPhoto" accept="image/*" style="display:none" onchange="pickSellPhoto(this)"></label>
+<img id="sellPreview">
+<button onclick="sendListing()" id="sellBtn">Post for sale</button>
+<p style="color:#888;font-size:14px">Buyer go WhatsApp your registered number direct.</p>
+</div>
+<div class="marketGrid" id="listings">Loading...</div>
 </div>
 </div>
 <script>
@@ -123,67 +141,59 @@ const unis=[["KNUTSFORD - East Legon","knutsford.jpg","Accra"],["UG Legon","ug.J
 unis.forEach(u=>$("uniEl").innerHTML+=`<option>${u[0]}</option>`);
 $("uniEl").innerHTML+=`<option>Other University</option>`;
 let uniCounts={};
-function renderGrid(q=""){q=(q||"").toLowerCase().trim();let list=unis.map((u,i)=>[u,i]).filter(([u])=>!q||u[0].toLowerCase().includes(q)||u[2].toLowerCase().includes(q));$("countEl").textContent=list.length+(list.length==1?" university":" universities");$("grid").innerHTML=list.length?list.map(([u,i])=>`<div class="gcard" onclick="openUni(${i})"><img src="${u[1]}"><div>${i==0?"⭐ ":""}${u[0]}<br><small>📍 ${u[2]} · 👥 ${uniCounts[u[0]]||0} joined</small></div></div>`).join(""):"<p>Not added yet. Choose Other University when registering.</p>";}
+function renderGrid(q=""){q=(q||"").toLowerCase().trim();let list=unis.map((u,i)=>[u,i]).filter(([u])=>!q||u[0].toLowerCase().includes(q)||u[2].toLowerCase().includes(q));$("countEl").textContent=list.length+(list.length==1?" university":" universities");$("grid").innerHTML=list.length?list.map(([u,i])=>`<div class="gcard" onclick="openUni(${i})"><img src="${u[1]}"><div>${i==0?"⭐ ":""}${u[0]}<br><small>📍 ${u[2]} · 👥 ${uniCounts[u[0]]||0} joined</small></div></div>`).join(""):"<p>Not added yet.</p>";}
 renderGrid();
-async function loadCounts(){try{let d=await(await fetch(SB+"/rest/v1/campus_users?select=uni&limit=5000",{headers:H})).json();if(!Array.isArray(d))return;uniCounts={};d.forEach(r=>uniCounts[r.uni]=(uniCounts[r.uni]||0)+1);$("studentsBar").textContent="👥 "+d.length+(d.length==1?" student":" students")+" joined";renderGrid($("searchEl").value);}catch(e){$("studentsBar").textContent="";}}
-let currentUni="",timer,photoData="",videoFile=null,recorder=null,recStream=null,recChunks=[],recInt=null;
+async function loadCounts(){try{let d=await(await fetch(SB+"/rest/v1/campus_users?select=uni&limit=5000",{headers:H})).json();if(!Array.isArray(d))return;uniCounts={};d.forEach(r=>uniCounts[r.uni]=(uniCounts[r.uni]||0)+1);$("studentsBar").textContent="👥 "+d.length+(d.length==1?" student":" students")+" joined";renderGrid($("searchEl").value);}catch(e){}}
+let currentUni="",timer,photoData="",sellData="",videoFile=null,recorder=null,recStream=null,recChunks=[],recInt=null;
 function me(){try{return JSON.parse(localStorage.getItem("me"))}catch(e){return null}}
 function esc(s){let d=document.createElement("div");d.textContent=s||"";return d.innerHTML;}
 function ago(t){let s=(Date.now()-new Date(t))/1000;if(s<60)return"now";if(s<3600)return Math.floor(s/60)+"m";if(s<86400)return Math.floor(s/3600)+"h";return Math.floor(s/86400)+"d";}
 function avHtml(name,avatar){return avatar?`<img class="avatarSm" src="${avatar}">`:`<span class="avatarSm">${esc((name||"?")[0].toUpperCase())}</span>`;}
 function canDelete(name){let u=me();return u&&(u.is_admin||u.name==name);}
-async function delItem(table,id){if(!confirm("Delete this? It will disappear for everyone."))return;await fetch(SB+"/rest/v1/"+table+"?id=eq."+id,{method:"DELETE",headers:H});loadPosts();if(currentUni!="ALL")loadMsgs();}
-function shareApp(){let u=me();let uni=(currentUni&&currentUni!="ALL")?currentUni:(u?u.uni:"");let text="🎓 Join me on UniLifeGH!"+(uni?" I'm on "+uni+" campus.":"")+" Posts, photos, videos and chat for Ghana universities. Register free here: "+location.href.split("#")[0];window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");}
-function startTimer(){clearInterval(timer);timer=setInterval(()=>{if(document.activeElement.tagName!="INPUT"&&document.activeElement.tagName!="TEXTAREA"&&!recorder)loadPosts();if(currentUni!="ALL")loadMsgs();},8000);}
-function openUni(i){currentUni=unis[i][0];$("home").style.display="none";$("detail").style.display="block";$("detailImg").style.display="";$("tabs").style.display="flex";$("detailImg").src=unis[i][1];$("detailName").textContent=unis[i][0]+" - "+unis[i][2];let n=uniCounts[currentUni]||0;$("detailStudents").textContent="👥 "+n+(n==1?" student":" students")+" joined";window.scrollTo(0,0);showTab('feed');loadPosts();loadMsgs();startTimer();}
-function openAll(){currentUni="ALL";$("home").style.display="none";$("detail").style.display="block";$("detailImg").style.display="none";$("tabs").style.display="none";$("detailName").textContent="🌍 All Campuses - Ghana";$("detailStudents").textContent=$("studentsBar").textContent;window.scrollTo(0,0);showTab('feed');loadPosts();startTimer();}
+async function delItem(table,id){if(!confirm("Delete this? It will disappear for everyone."))return;await fetch(SB+"/rest/v1/"+table+"?id=eq."+id,{method:"DELETE",headers:H});loadPosts();loadListings();if(currentUni!="ALL")loadMsgs();}
+function shareApp(){let u=me();let uni=(currentUni&&currentUni!="ALL")?currentUni:(u?u.uni:"");let text="🎓 Join me on UniLifeGH!"+(uni?" I'm on "+uni+" campus.":"")+" Posts, videos, chat and marketplace for Ghana universities. Register free: "+location.href.split("#")[0];window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");}
+function startTimer(){clearInterval(timer);timer=setInterval(()=>{if(document.activeElement.tagName!="INPUT"&&document.activeElement.tagName!="TEXTAREA"&&!recorder){loadPosts();loadListings();}if(currentUni!="ALL")loadMsgs();},8000);}
+function openUni(i){currentUni=unis[i][0];$("home").style.display="none";$("detail").style.display="block";$("detailImg").style.display="";$("tabChat").style.display="";$("detailImg").src=unis[i][1];$("detailName").textContent=unis[i][0]+" - "+unis[i][2];let n=uniCounts[currentUni]||0;$("detailStudents").textContent="👥 "+n+(n==1?" student":" students")+" joined";window.scrollTo(0,0);showTab('feed');loadPosts();loadMsgs();loadListings();startTimer();}
+function openAll(){currentUni="ALL";$("home").style.display="none";$("detail").style.display="block";$("detailImg").style.display="none";$("tabChat").style.display="none";$("detailName").textContent="🌍 All Campuses - Ghana";$("detailStudents").textContent=$("studentsBar").textContent;window.scrollTo(0,0);showTab('feed');loadPosts();loadListings();startTimer();}
 function closeUni(){stopRecord();$("detail").style.display="none";$("home").style.display="block";currentUni="";clearInterval(timer);loadCounts();}
-function showTab(t){$("feedBox").style.display=t=='feed'?"":"none";$("chatBox").style.display=t=='chat'?"":"none";$("tabFeed").className=t=='feed'?"on":"";$("tabChat").className=t=='chat'?"on":"";}
+function showTab(t){$("feedBox").style.display=t=='feed'?"":"none";$("chatBox").style.display=t=='chat'?"":"none";$("marketBox").style.display=t=='market'?"":"none";$("tabFeed").className=t=='feed'?"on":"";$("tabChat").className=t=='chat'?"on":"";$("tabMarket").className=t=='market'?"on":"";if(t=='market')loadListings();}
+function shrinkPhoto(f,cb){let img=new Image();img.onload=function(){let c=document.createElement("canvas");let s=Math.min(1,900/img.width);c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",0.72));};img.src=URL.createObjectURL(f);}
 function clearMedia(){photoData="";videoFile=null;$("preview").style.display="none";$("previewVid").style.display="none";$("previewVid").src="";}
-function pickPhoto(input){let f=input.files[0];if(!f)return;clearMedia();let img=new Image();img.onload=function(){let c=document.createElement("canvas");let scale=Math.min(1,900/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);photoData=c.toDataURL("image/jpeg",0.72);$("preview").src=photoData;$("preview").style.display="block";};img.src=URL.createObjectURL(f);}
+function pickPhoto(input){let f=input.files[0];if(!f)return;clearMedia();shrinkPhoto(f,d=>{photoData=d;$("preview").src=d;$("preview").style.display="block";});}
+function pickSellPhoto(input){let f=input.files[0];if(!f)return;shrinkPhoto(f,d=>{sellData=d;$("sellPreview").src=d;$("sellPreview").style.display="block";});}
+async function loadListings(){if(!currentUni)return;let url=currentUni=="ALL"?SB+"/rest/v1/campus_listings?order=created_at.desc&limit=60":SB+"/rest/v1/campus_listings?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.desc&limit=60";let d=await(await fetch(url,{headers:H})).json();if(!Array.isArray(d)){$("listings").innerHTML="Market error";return;}$("listings").innerHTML=d.length?d.map(x=>{let wa="233"+String(x.whatsapp||"").replace(/^0/,"");let msg=encodeURIComponent("Hi "+x.name+", I see your "+x.title+" (GH₵"+x.price+") for UniLifeGH. E still dey?");return `<div class="listing">${x.image?`<img src="${x.image}">`:`<img>`}<div><b>${esc(x.title)}</b><br><span class="price">GH₵ ${Number(x.price||0).toLocaleString()}</span><br><small style="color:#aaa">🎓 ${esc(x.uni)}<br>${esc(x.name)} · ${ago(x.created_at)}</small><a class="waBtn" target="_blank" href="https://wa.me/${wa}?text=${msg}">💬 WhatsApp seller</a>${canDelete(x.name)?`<button class="delBtn" style="float:none;margin-top:8px" onclick="delItem('campus_listings','${x.id}')">🗑️ Sold / Delete</button>`:""}</div></div>`;}).join(""):"<p>Nothing for sale yet. Be first 🛍️</p>";}
+async function sendListing(){let title=$("sellTitle").value.trim(),price=parseInt($("sellPrice").value.replace(/[^0-9]/g,""));let u=me();if(!u){alert("Register / login first");closeUni();window.scrollTo(0,0);return;}if(title.length<3){alert("Write wetin you dey sell");return;}if(!price){alert("Enter price");return;}let uni=currentUni=="ALL"?u.uni:currentUni;$("sellBtn").textContent="Posting...";let r=await fetch(SB+"/rest/v1/campus_listings",{method:"POST",headers:H,body:JSON.stringify({uni:uni,name:u.name,title:title,price:price,image:sellData||null,whatsapp:u.phone})});$("sellBtn").textContent="Post for sale";if(!r.ok){alert("Failed, try again");return;}$("sellTitle").value="";$("sellPrice").value="";sellData="";$("sellPreview").style.display="none";loadListings();}
 function setVideo(file){if(file.size>20*1024*1024){alert("Video too big, max 20MB");return;}let v=document.createElement("video");v.preload="metadata";v.onloadedmetadata=function(){if(v.duration>31){alert("Video be "+Math.round(v.duration)+"s. Max 30s, trim am first ✂️");return;}clearMedia();videoFile=file;$("previewVid").src=URL.createObjectURL(file);$("previewVid").style.display="block";};v.src=URL.createObjectURL(file);}
 function pickVideo(input){let f=input.files[0];if(f)setVideo(f);input.value="";}
 async function toggleRecord(){if(recorder){stopRecord();return;}
-try{recStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:true});}
-catch(e){alert("Camera blocked. Allow camera + mic for browser settings.");return;}
+try{recStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:true});}catch(e){alert("Camera blocked. Allow camera + mic.");return;}
 $("camPreview").srcObject=recStream;$("camPreview").style.display="block";
 let mime=MediaRecorder.isTypeSupported("video/mp4")?"video/mp4":"video/webm";
 recChunks=[];recorder=new MediaRecorder(recStream,{mimeType:mime,videoBitsPerSecond:1500000});
 recorder.ondataavailable=e=>{if(e.data.size)recChunks.push(e.data);};
 recorder.onstop=function(){let ext=mime.includes("mp4")?"mp4":"webm";let file=new File(recChunks,"record."+ext,{type:mime});recorder=null;if(recStream)recStream.getTracks().forEach(t=>t.stop());$("camPreview").style.display="none";$("recBar").style.display="none";$("recBtn").textContent="🔴 Record";clearInterval(recInt);setVideo(file);};
-recorder.start();$("recBtn").textContent="⏹ Stop";$("recBar").style.display="block";
-let left=30;$("recTime").textContent=left;
+recorder.start();$("recBtn").textContent="⏹ Stop";$("recBar").style.display="block";let left=30;$("recTime").textContent=left;
 recInt=setInterval(()=>{left--;$("recTime").textContent=left;if(left<=0)stopRecord();},1000);}
 function stopRecord(){if(recorder&&recorder.state!="inactive")recorder.stop();}
-async function uploadVideo(file){let ext=(file.name.split(".").pop()||"mp4").toLowerCase();let path=Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext;let r=await fetch(SB+"/storage/v1/object/campus-videos/"+path,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":file.type||"video/mp4"},body:file});if(!r.ok)throw new Error("upload failed");return SB+"/storage/v1/object/public/campus-videos/"+path;}
+async function uploadVideo(file){let ext=(file.name.split(".").pop()||"mp4").toLowerCase();let path=Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext;let r=await fetch(SB+"/storage/v1/object/campus-videos/"+path,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":file.type||"video/mp4"},body:file});if(!r.ok)throw new Error("upload");return SB+"/storage/v1/object/public/campus-videos/"+path;}
 function pickAvatar(input){let f=input.files[0];if(!f)return;let img=new Image();img.onload=async function(){let c=document.createElement("canvas");c.width=300;c.height=300;let s=Math.min(img.width,img.height);c.getContext("2d").drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,300,300);let data=c.toDataURL("image/jpeg",0.75);let u=me();u.avatar=data;localStorage.setItem("me",JSON.stringify(u));showProfile();await fetch(SB+"/rest/v1/campus_users?phone=eq."+u.phone,{method:"PATCH",headers:H,body:JSON.stringify({avatar:data})});alert("Profile photo saved ✅");};img.src=URL.createObjectURL(f);}
 async function loadPosts(){
 let url=currentUni=="ALL"?SB+"/rest/v1/campus_posts?order=created_at.desc&limit=50":SB+"/rest/v1/campus_posts?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.desc&limit=50";
 let posts=await(await fetch(url,{headers:H})).json();
 let comments=await(await fetch(SB+"/rest/v1/post_comments?order=created_at.asc&limit=300",{headers:H})).json();
-if(!Array.isArray(posts)){$("feed").innerHTML="Feed error";return;}
-if(!Array.isArray(comments))comments=[];
-$("feed").innerHTML=posts.length?posts.map(p=>{
-let cs=comments.filter(c=>c.post_id==p.id);
+if(!Array.isArray(posts))return;if(!Array.isArray(comments))comments=[];
+$("feed").innerHTML=posts.length?posts.map(p=>{let cs=comments.filter(c=>c.post_id==p.id);
 return `<div class="post">${avHtml(p.name,p.avatar)}<b>${esc(p.name)}</b><small>${ago(p.created_at)}</small><br><span class="uniTag">🎓 ${esc(p.uni)}</span><p>${esc(p.text)}</p>
-${p.image?`<img class="postImg" src="${p.image}">`:""}
-${p.video?`<video class="postVid" src="${p.video}" controls playsinline preload="metadata"></video>`:""}
-<button class="likeBtn" onclick="likePost('${p.id}',${p.likes||0})">❤️ ${p.likes||0}</button>
-<span style="color:#888"> 💬 ${cs.length}</span>
-${canDelete(p.name)?`<button class="delBtn" onclick="delItem('campus_posts','${p.id}')">🗑️ Delete</button>`:""}
-<div style="clear:both"></div>
+${p.image?`<img class="postImg" src="${p.image}">`:""}${p.video?`<video class="postVid" src="${p.video}" controls playsinline preload="metadata"></video>`:""}
+<button class="likeBtn" onclick="likePost('${p.id}',${p.likes||0})">❤️ ${p.likes||0}</button><span style="color:#888"> 💬 ${cs.length}</span>
+${canDelete(p.name)?`<button class="delBtn" onclick="delItem('campus_posts','${p.id}')">🗑️ Delete</button>`:""}<div style="clear:both"></div>
 ${cs.map(c=>`<div class="comment">${avHtml(c.name,c.avatar)}<b>${esc(c.name)}</b> ${esc(c.text)} <small>${ago(c.created_at)}</small>${canDelete(c.name)?` <span onclick="delItem('post_comments','${c.id}')" style="cursor:pointer">🗑️</span>`:""}</div>`).join("")}
-<div class="cRow"><input id="c-${p.id}" placeholder="Write a comment..." onkeydown="if(event.key=='Enter')sendComment('${p.id}')"><button onclick="sendComment('${p.id}')">Send</button></div>
-</div>`;}).join(""):"No posts yet. Be first 🔥";}
+<div class="cRow"><input id="c-${p.id}" placeholder="Write a comment..." onkeydown="if(event.key=='Enter')sendComment('${p.id}')"><button onclick="sendComment('${p.id}')">Send</button></div></div>`;}).join(""):"No posts yet. Be first 🔥";}
 async function sendComment(postId){let el=$("c-"+postId),text=el.value.trim();if(!text)return;let u=me();if(!u){alert("Register / login first");return;}el.value="";await fetch(SB+"/rest/v1/post_comments",{method:"POST",headers:H,body:JSON.stringify({post_id:postId,name:u.name,text:text,avatar:u.avatar||null})});loadPosts();}
 async function sendPost(){let text=$("postInput").value.trim();if(!text&&!photoData&&!videoFile)return;let u=me();if(!u){alert("Register / login first");closeUni();window.scrollTo(0,0);return;}let uni=currentUni=="ALL"?u.uni:currentUni;let videoUrl=null;
-try{if(videoFile){$("postBtn").textContent="Uploading video... 🎥";videoUrl=await uploadVideo(videoFile);}
-$("postBtn").textContent="Posting...";
+try{if(videoFile){$("postBtn").textContent="Uploading video... 🎥";videoUrl=await uploadVideo(videoFile);}$("postBtn").textContent="Posting...";
 let r=await fetch(SB+"/rest/v1/campus_posts",{method:"POST",headers:H,body:JSON.stringify({uni:uni,name:u.name,text:text||(videoUrl?"🎥":"📸"),image:photoData||null,video:videoUrl,avatar:u.avatar||null})});
-if(!r.ok)throw new Error("post failed");
-$("postInput").value="";clearMedia();$("photoInput").value="";loadPosts();
-}catch(e){alert("Failed. Try again.");}
-$("postBtn").textContent="Post";}
+if(!r.ok)throw new Error("post");$("postInput").value="";clearMedia();loadPosts();}catch(e){alert("Failed, try again.");}$("postBtn").textContent="Post";}
 async function likePost(id,n){await fetch(SB+"/rest/v1/campus_posts?id=eq."+id,{method:"PATCH",headers:H,body:JSON.stringify({likes:n+1})});loadPosts();}
 async function loadMsgs(){let r=await fetch(SB+"/rest/v1/campus_messages?uni=eq."+encodeURIComponent(currentUni)+"&order=created_at.asc&limit=100",{headers:H});let d=await r.json();if(!Array.isArray(d))return;$("chat").innerHTML=d.length?d.map(m=>`<div class="bubble">${avHtml(m.name,m.avatar)}<b>${esc(m.name)}</b><small>${ago(m.created_at)}</small>${canDelete(m.name)?` <span onclick="delItem('campus_messages','${m.id}')" style="cursor:pointer;float:right">🗑️</span>`:""}<br>${esc(m.text)}</div>`).join(""):"No messages yet.";$("chat").scrollTop=$("chat").scrollHeight;}
 async function sendMsg(){let text=$("chatInput").value.trim();if(!text)return;let u=me();if(!u){alert("Register / login first");closeUni();window.scrollTo(0,0);return;}$("chatInput").value="";await fetch(SB+"/rest/v1/campus_messages",{method:"POST",headers:H,body:JSON.stringify({uni:currentUni,name:u.name,text:text,avatar:u.avatar||null})});loadMsgs();}
