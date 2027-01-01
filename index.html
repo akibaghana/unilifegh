@@ -58,7 +58,7 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#FFD700;fo
 <script>
 const $=id=>document.getElementById(id);
 const SB="https://irclghctupiiemlieljq.supabase.co";
-const KEY="sb_publishable_Lrhq0LGF8BP5qb40Kjm2Ag_S2Rb-dUy";
+const KEY="sb_publishable_LrhqOLGF8BP5qb40Kjm2Ag_S2Rb-dUy";
 const H={apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"};
 const unis=[["KNUTSFORD - East Legon","knutsford.jpg","Accra"],["UG Legon","ug.JPG","Accra"],["KNUST","knust.JPEG","Kumasi"],["UCC","ucc.JPEG","Cape Coast"],["Ashesi","ashesi.JPG","Berekuso"],["Central University","centraluniversity.JPG","Miotso"],["Wisconsin","wisconsin.JPG","Accra"],["UEW","uew.JPG","Winneba"],["UMaT","umat.JPG","Tarkwa"],["ATU","atu.JPG","Accra"],["UHAS","uhas.jpg","Ho"],["UDS","uds.JPG","Tamale"],["GIJ","gij.JPG","Accra"],["UPSA","upsa.JPG","Accra"],["GIMPA","gimpa.JPG","Accra"],["Methodist","mothodist.JPG","Accra"],["TTU","ttu.JPG","Takoradi"],["37 Military","37.jpg","Accra"],["UENR","uenr.jpeg","Sunyani"],["UESD","uesd.jpeg","Somanya"]];
 [...unis,...unis].forEach((u,i)=>$("track").innerHTML+=`<div class="card"><img src="${u[1]}"><span class="${i%20==0?"gold":""}">${i%20==0?"⭐ ":""}${u[0]}</span></div>`);
